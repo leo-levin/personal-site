@@ -1,0 +1,72 @@
+---
+import Base from "../layouts/Base.astro";
+
+const links: { href: string; label: string; blurb: string }[] = [
+  {
+    href: "/thesis.pdf",
+    label: "Probably Catalytic Computation",
+    blurb: "Honors CS thesis, advised by János Simon (draft)",
+  },
+  {
+    href: "https://weft.media",
+    label: "WEFT",
+    blurb: "A reactive language for real-time multimedia",
+  },
+  {
+    href: "/playgrounds/",
+    label: "Playgrounds",
+    blurb: "Interactive demos of three small language prototypes",
+  },
+  {
+    href: "https://projectwonderworks.com",
+    label: "WonderWorks",
+    blurb:
+      "A high school engineering competition I co-created, hosted by <a href='https://wetdesign.com'>WET</a>",
+  },
+  { href: "/cv.pdf", label: "CV", blurb: "" },
+];
+---
+
+<Base
+  title="Leo Levin Frankel"
+  description="Leo Levin Frankel: math and computer science at the University of Chicago."
+>
+  <main class="page-content">
+    <h1>leo levin frankel</h1>
+    <p>
+      I study math and computer science at the University of Chicago. Right now,
+      I'm working on catalytic computation and programming language design.
+    </p>
+
+    <ul class="home-links">
+      {links.map((link) => (
+        <li>
+          <a href={link.href}>{link.label}</a>
+          {link.blurb && <span class="blurb" set:html={link.blurb} />}
+        </li>
+      ))}
+    </ul>
+
+    <p>
+      <a href="mailto:leo@leo-levin.com">leo@leo-levin.com</a>
+      <br />
+      <a href="https://github.com/leo-levin">GitHub</a>
+    </p>
+  </main>
+</Base>
+<style>
+  .home-links {
+    list-style: none;
+    padding: 0;
+  }
+  .home-links li {
+    position: relative;
+    padding-left: 1.2em;
+  }
+  .home-links li::before {
+    content: "–";
+    position: absolute;
+    left: 0;
+    opacity: 0.5;
+  }
+</style>

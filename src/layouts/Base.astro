@@ -1,0 +1,42 @@
+---
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Leo Levin Frankel" } = Astro.props;
+const pageTitle = title === "Home" ? "Leo Levin Frankel" : `${title} - Leo Levin Frankel`;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+
+// Add new top-level pages here; they appear in the header nav.
+const navLinks = [
+  // { href: "/projects", label: "Projects" },
+];
+const currentPath = Astro.url.pathname;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL.href} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL.href} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <slot name="head" />
+  </head>
+  <body>
+    <div class="content-frame">
+      <slot />
+    </div>
+  </body>
+</html>
