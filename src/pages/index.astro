@@ -47,6 +47,8 @@ const links: { href: string; label: string; blurb: string }[] = [
       ))}
     </ul>
 
+    <canvas id="hero-canvas" width="960" height="540"></canvas>
+
     <p>
       <a href="mailto:leo@leo-levin.com">leo@leo-levin.com</a>
       <br />
@@ -69,4 +71,71 @@ const links: { href: string; label: string; blurb: string }[] = [
     left: 0;
     opacity: 0.5;
   }
+  #hero-canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    margin: var(--g) 0 calc(2 * var(--g));
+    display: block;
+  }
 </style>
+
+<script>
+  function initHeroCanvas() {
+    const canvas = document.getElementById("hero-canvas");
+    if (!canvas) return;
+    const gl = canvas.getContext("webgl");
+    if (!gl) return;
+
+    const vsrc = `attribute vec2 a_pos;
+      void main() { gl_Position = vec4(a_pos, 0, 1); }`;
+
+    const fsrc = `precision mediump float;
+      uniform float u_time;
+      uniform vec2 u_res;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_res;
+        float r = clamp(1.0 - sin(uv.x * 4.0 + u_time), 0.0, 1.0);
+        float g = clamp(sin(uv.x * 8.0 + u_time), 0.0, 1.0);
+        float b = clamp(sin(uv.x * 12.0 + u_time), 0.0, 1.0);
+        gl_FragColor = vec4(r, g, b, 1.0);
+      }`;
+
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsrc));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsrc));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW,
+    );
+    const a = gl.getAttribLocation(prog, "a_pos");
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+
+    const uTime = gl.getUniformLocation(prog, "u_time");
+    const uRes = gl.getUniformLocation(prog, "u_res");
+
+    function frame(t) {
+      gl.uniform1f(uTime, t * 0.001);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  initHeroCanvas();
+</script>
