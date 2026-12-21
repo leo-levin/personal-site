@@ -313,20 +313,25 @@ const groups = [
     };
 
     const headCol = 2 + 4 * (abs - view) + 2;
-    const label = snap.state;
+    // a reject with no -state means no rule matched: say so instead
+    const read = snap.tape[snap.head] ?? "_";
+    const stuck = snap.status === "reject" && !snap.state.startsWith("-");
+    const label = stuck ? `no rule for ${snap.state} ${read}` : snap.state;
+    const tone = snap.status === "accept" ? "acc" : snap.status === "reject" ? "rej" : "";
     const labelCol = Math.max(0, Math.min(headCol - Math.floor(label.length / 2), cols - label.length));
     const border = "--" + "+---".repeat(n) + "+--";
     let cells = "  ";
     for (let i = 0; i < n; i++) cells += "| " + cell(view + i) + " ";
     cells += "|  ";
 
-    tapeEl.textContent = [
-      " ".repeat(labelCol) + label,
+    const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    tapeEl.innerHTML = [
+      " ".repeat(labelCol) + (tone ? `<span class="${tone}">${esc(label)}</span>` : esc(label)),
       " ".repeat(headCol) + "v",
       border,
       cells,
       border,
-    ].join("\n");
+    ].map((line, i) => (i ? esc(line) : line)).join("\n");
   }
 
   function render() {

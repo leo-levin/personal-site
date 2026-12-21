@@ -128,11 +128,13 @@ textarea {
 .readme pre .punct {
   opacity: 0.5;
 }
+.tape .acc,
 .editor .acc,
 .rules .acc,
 .readme pre .acc {
   color: #89d185;
 }
+.tape .rej,
 .editor .rej,
 .rules .rej,
 .readme pre .rej {
