@@ -78,11 +78,12 @@ const groups = [
   description="A playground for tm-lang, a small language for writing Turing machines."
 >
   <script is:inline src="/tm-lang/tm.js"></script>
+  <script is:inline src="/tm-lang/highlight.js"></script>
 
   <main class="page-content">
     <h1>tm lang</h1>
     <p>
-      <a href="https://github.com/leo-levin/tm-lang#readme">readme</a>
+      <a href="/tm-lang/docs/">docs</a>
       <br />
       <a href="https://github.com/leo-levin/tm-lang">github</a>
     </p>
@@ -189,47 +190,9 @@ const groups = [
     reset();
   }
 
-  // ---- syntax highlighting ----
+  // ---- syntax highlighting (public/tm-lang/highlight.js) ----
 
-  const KEYWORDS = new Set(["TM", "FOR", "IN", "ANY", "ALPHA", "ALNUM", "IMPORT", "AS", "QUERY", "ACCEPT", "REJECT"]);
-  const DIRS = new Set(["<", "|", ">"]);
-  const TOKEN = /\/\/[^\n]*|\s+|->|[{}\[\],:<>|]|[^\s{}\[\],:<>|]+/g;
-
-  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const span = (cls, t) => `<span class="${cls}">${esc(t)}</span>`;
-  // a word, with any $variables inside it (carry_$b) colored separately
-  const word = (cls, t) =>
-    t.split(/(\$[^_\s]+)/).map((part, i) =>
-      i % 2 ? span("var", part) : part && (cls ? span(cls, part) : esc(part))
-    ).join("");
-
-  function highlight(text) {
-    const toks = text.match(TOKEN) || [];
-    // indexes of the non-whitespace tokens, for looking at neighbours
-    const sig = toks.map((t, i) => i).filter((i) => !/^\s/.test(toks[i]) && !toks[i].startsWith("//"));
-    const at = (k) => (k >= 0 && k < sig.length ? toks[sig[k]] : "");
-    const cls = toks.map(() => null);
-    toks.forEach((t, i) => t.startsWith("//") && (cls[i] = "comment"));
-
-    let inList = false; // inside FOR's [0, 1]
-    sig.forEach((i, k) => {
-      const t = toks[i];
-      const prev = at(k - 1);
-      if (t === "[") inList = true;
-      if (t === "]") inList = false;
-      if (KEYWORDS.has(t)) cls[i] = "kw";
-      else if (DIRS.has(t)) cls[i] = "dir";
-      else if (t === "->" || /^[{}\[\],:]$/.test(t)) cls[i] = "punct";
-      else if (t[0] === "$") cls[i] = "var";
-      // tape symbols: read (before ':'), write (after ':'), and [0, 1] lists
-      else if (inList || at(k + 1) === ":" || prev === ":") cls[i] = "sym";
-      else if (t[0] === "+") cls[i] = "acc";
-      else if (t[0] === "-") cls[i] = "rej";
-      else if (prev === "TM" || prev === "QUERY") cls[i] = null; // machine name, oracle command
-    });
-
-    return toks.map((t, i) => (!cls[i] ? word(null, t) : span(cls[i], t))).join("");
-  }
+  const highlight = window.tmHighlight;
 
   function paint() {
     // the trailing newline keeps a final empty line from collapsing

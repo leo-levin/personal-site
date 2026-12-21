@@ -6,6 +6,8 @@ export default defineConfig({
   output: 'static',
   integrations: [sitemap()],
   markdown: {
+    // ```tm blocks are left for public/tm-lang/highlight.js (tm-lang docs page)
+    syntaxHighlight: { type: 'shiki', excludeLangs: ['math', 'tm'] },
     shikiConfig: {
       theme: 'github-light',
     },

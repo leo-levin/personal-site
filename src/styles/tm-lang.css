@@ -104,35 +104,43 @@ textarea {
 }
 /* syntax colors, from the old playgrounds' palette */
 .editor .kw,
-.rules .kw {
+.rules .kw,
+.readme pre .kw {
   color: #c586c0;
 }
 .editor .var,
-.rules .var {
+.rules .var,
+.readme pre .var {
   color: #9cdcfe;
 }
 .editor .punct,
-.rules .punct {
+.rules .punct,
+.readme pre .punct {
   opacity: 0.5;
 }
 .editor .acc,
-.rules .acc {
+.rules .acc,
+.readme pre .acc {
   color: #89d185;
 }
 .editor .rej,
-.rules .rej {
+.rules .rej,
+.readme pre .rej {
   color: #f48771;
 }
 .editor .comment,
-.rules .comment {
+.rules .comment,
+.readme pre .comment {
   color: #6a9955;
 }
 .editor .sym,
-.rules .sym {
+.rules .sym,
+.readme pre .sym {
   color: #4ec9b0;
 }
 .editor .dir,
-.rules .dir {
+.rules .dir,
+.readme pre .dir {
   color: #ce9178; /* string orange: warmest Dark Modern color, so thin < | > still show */
   font-weight: 800;
 }
@@ -193,4 +201,19 @@ textarea {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   opacity: 0.65;
+}
+
+/* ---- docs page (src/pages/tm-lang/docs.astro) ---- */
+.readme pre {
+  margin: var(--g) 0;
+}
+/* shiki colors the non-tm blocks (shell, file list) for a light theme,
+   with inline styles; use the site's text color instead */
+.readme pre.astro-code,
+.readme pre.astro-code span {
+  color: var(--color-text) !important;
+}
+.readme pre .ph {
+  font-style: italic;
+  opacity: 0.75;
 }

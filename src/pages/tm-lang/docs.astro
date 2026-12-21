@@ -1,0 +1,29 @@
+---
+import Base from "../../layouts/Base.astro";
+import "../../styles/tm-lang.css";
+// copied from ../tm-lang-func by scripts/sync-tm.mjs
+import { Content } from "../../tm-lang/README.md";
+---
+
+<Base
+  title="TM Lang docs"
+  description="tm-lang, a small language for writing Turing machines."
+>
+  <script is:inline src="/tm-lang/highlight.js"></script>
+
+  <main class="doc-content readme">
+    <p>
+      <a href="/tm-lang/">playground</a>
+      <br />
+      <a href="https://github.com/leo-levin/tm-lang">github</a>
+    </p>
+    <Content />
+  </main>
+</Base>
+
+<script is:inline>
+  // color the ```tm blocks with the playground's highlighter
+  for (const code of document.querySelectorAll(".readme code.language-tm")) {
+    code.innerHTML = window.tmHighlight(code.textContent);
+  }
+</script>
