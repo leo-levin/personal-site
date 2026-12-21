@@ -4,13 +4,13 @@ I like watching a Turing machine run, but writing one is usually a pain: anythin
 
 ```tm
 TM Palindrome {
-  FOR ALPHA $b {
-    pick $b : _ > carry_$b
-    carry_$b ALPHA : > carry_$b
-    carry_$b _ : < check_$b
-    check_$b $b : _ < back
-    check_$b _ : | +yes
-    check_$b ALPHA : | -no
+  FOR ALPHA $first {
+    pick $first : _ > carry_$first
+    carry_$first ALPHA : > carry_$first
+    carry_$first _ : < check_$first
+    check_$first $first : _ < back
+    check_$first _ : | +yes
+    check_$first ALPHA : | -no
   }
   pick _ : | +yes
   back ALPHA : < back // this creates a rule for each letter
@@ -128,17 +128,17 @@ The `_0` and `_1` halves are identical except for the symbol. `FOR` allows you t
 
 ```tm
 TM Ends {
-  FOR $b IN [0, 1] {
-    start $b : > carry_$b
-    carry_$b [0, 1] : > carry_$b
-    carry_$b _ : < check_$b
-    check_$b $b : | +yes
-    check_$b [0, 1] : | -no
+  FOR $first IN [0, 1] {
+    start $first : > carry_$first
+    carry_$first [0, 1] : > carry_$first
+    carry_$first _ : < check_$first
+    check_$first $first : | +yes
+    check_$first [0, 1] : | -no
   }
 }
 ```
 
-`FOR $b IN [0, 1] { ... }` makes a copy of its body for each symbol in the list, with `$b` replaced by that symbol. Variables start with `$`, and they can be part of a state name: `carry_$b` becomes `carry_0` and `carry_1`. A variable has to be a whole piece of the name between underscores, so `carry_$b` works but `carry$b` doesn't.
+`FOR $first IN [0, 1] { ... }` makes a copy of its body for each symbol in the list, with `$first` replaced by that symbol. Variables start with `$`, and they can be part of a state name: `carry_$first` becomes `carry_0` and `carry_1`. A variable has to be a whole piece of the name between underscores, so `carry_$first` works but `carry$first` doesn't.
 
 Rule order matters here: the `+yes` line catches a match, so the `-no` line only ever sees a mismatch.
 
@@ -206,7 +206,7 @@ Note that unfortunately `QUERY` doesn't work in the playground.
 
 - When several rules match, the first one wins. Put specific rules above `ANY` / `ALPHA` / `ALNUM` lines, and put the `_` rule above an `ANY`.
 - If no rule matches, the machine rejects.
-- A variable has to be a whole piece of a state name: `carry_$b` works, `carry$b` doesn't.
+- A variable has to be a whole piece of a state name: `carry_$first` works, `carry$first` doesn't.
 - Lists, `ALPHA`, `ALNUM` and `ANY` in the read slot always write back what they read. To write something else, use `FOR`.
 - A machine can only `IMPORT` machines defined above it, and the last machine in a file is the one that runs.
 - The tape is infinite in both directions.
