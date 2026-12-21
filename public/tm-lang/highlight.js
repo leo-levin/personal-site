@@ -1,5 +1,7 @@
 // tm-lang syntax highlighter, shared by the playground and the docs page.
-// tmHighlight(text) returns HTML with <span class="kw|var|sym|dir|punct|acc|rej|comment|ph">.
+// tmHighlight(text) returns HTML with <span class="kw|state|var|svar|sym|dir|punct|acc|rej|comment|ph">.
+// States are light blue, with any $variable inside them (carry_$b) a darker
+// blue (svar); a $variable on its own (var) is teal, and symbols are gold.
 (function () {
   const KEYWORDS = new Set(["TM", "FOR", "IN", "ANY", "ALPHA", "ALNUM", "IMPORT", "AS", "QUERY", "ACCEPT", "REJECT"]);
   const DIRS = new Set(["<", "|", ">"]);
@@ -11,7 +13,7 @@
   // a word, with any $variables inside it (carry_$b) colored separately
   const word = (cls, t) =>
     t.split(/(\$[^_\s]+)/).map((part, i) =>
-      i % 2 ? span("var", part) : part && (cls ? span(cls, part) : esc(part))
+      i % 2 ? span("svar", part) : part && (cls ? span(cls, part) : esc(part))
     ).join("");
 
   function highlight(text) {
@@ -40,9 +42,11 @@
       else if (inList || at(k + 1) === ":" || prev === ":") cls[i] = "sym";
       else if (t[0] === "+") cls[i] = "acc";
       else if (t[0] === "-") cls[i] = "rej";
+      // machine names (after TM / IMPORT) stay plain; other words are states
+      else if (prev !== "TM" && prev !== "IMPORT" && t !== "...") cls[i] = "state";
     });
 
-    return toks.map((t, i) => (!cls[i] ? word(null, t) : span(cls[i], t))).join("");
+    return toks.map((t, i) => (!cls[i] || cls[i] === "state" ? word(cls[i], t) : span(cls[i], t))).join("");
   }
 
   window.tmHighlight = highlight;

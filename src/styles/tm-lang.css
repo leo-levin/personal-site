@@ -108,10 +108,20 @@ textarea {
 .readme pre .kw {
   color: #c586c0;
 }
+.editor .svar,
+.rules .svar,
+.readme pre .svar {
+  color: #569cd6;
+}
+.editor .state,
+.rules .state,
+.readme pre .state {
+  color: #9cdcfe;
+}
 .editor .var,
 .rules .var,
 .readme pre .var {
-  color: #9cdcfe;
+  color: #4ec9b0;
 }
 .editor .punct,
 .rules .punct,
@@ -136,12 +146,12 @@ textarea {
 .editor .sym,
 .rules .sym,
 .readme pre .sym {
-  color: #4ec9b0;
+  color: #d7ba7d;
 }
 .editor .dir,
 .rules .dir,
 .readme pre .dir {
-  color: #ce9178; /* string orange: warmest Dark Modern color, so thin < | > still show */
+  color: #ffffff; /* bright white and bold: the only uncolored bold mark, so thin < | > still show */
   font-weight: 800;
 }
 .rules.stale {
