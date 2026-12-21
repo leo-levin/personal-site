@@ -11,7 +11,7 @@ interface Props {
 const { title, description = "Leo Levin Frankel" } = Astro.props;
 const siteName = "leo levin frankel";
 const lower = title.toLowerCase();
-const pageTitle = lower === "home" || lower === siteName ? siteName : `${lower} + ${siteName}`;
+const pageTitle = lower === "home" || lower === siteName ? siteName : `${lower}. ${siteName}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
 // Add new top-level pages here; they appear in the header nav.
