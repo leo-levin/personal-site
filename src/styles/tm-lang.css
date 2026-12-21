@@ -1,0 +1,196 @@
+/* tm-lang playground (src/pages/tm-lang.astro). Only loaded on that page.
+   Kept out of the .astro file because Vite's dev server kept serving
+   stale copies of the page's scoped <style>. */
+
+.examples {
+  display: flex;
+  gap: 6rem;
+  margin: var(--g) 0;
+}
+.examples .group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.examples .label {
+  opacity: 0.35;
+}
+button {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.15s;
+}
+button:hover {
+  opacity: 0.35;
+}
+button.active {
+  opacity: 1;
+}
+button:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: calc(0.5 * var(--g));
+}
+textarea,
+.hl,
+.rules {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: var(--g);
+  padding: calc(0.5 * var(--g));
+  border-radius: 4px;
+  white-space: pre;
+  overflow: auto;
+  min-width: 0;
+}
+/* the textarea's text is transparent; the colored copy in .hl shows
+   through underneath, so both must share font, padding and scroll */
+.editor {
+  position: relative;
+  background: var(--color-code-bg);
+  border-radius: 4px;
+  min-width: 0;
+}
+.hl {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  background: none !important;
+  overflow: hidden;
+  pointer-events: none;
+}
+textarea {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--color-text);
+  border: none;
+  resize: none;
+  outline: none;
+  overflow-y: auto; /* grows to fit (see autosize()), then scrolls */
+  max-height: calc(16 * var(--g));
+  tab-size: 2;
+}
+.rules {
+  background: var(--color-surface);
+  position: relative;
+  max-height: calc(12 * var(--g)); /* FOR ANY can expand to 256+ rules */
+}
+.rules div {
+  opacity: 0.65;
+}
+.rules .brace {
+  opacity: 0.35;
+}
+.rules .fired {
+  opacity: 1;
+  background: var(--color-code-bg);
+  margin: 0 calc(-0.5 * var(--g));
+  padding: 0 calc(0.5 * var(--g));
+}
+/* syntax colors, from the old playgrounds' palette */
+.editor .kw,
+.rules .kw {
+  color: #c586c0;
+}
+.editor .var,
+.rules .var {
+  color: #9cdcfe;
+}
+.editor .punct,
+.rules .punct {
+  opacity: 0.5;
+}
+.editor .acc,
+.rules .acc {
+  color: #89d185;
+}
+.editor .rej,
+.rules .rej {
+  color: #f48771;
+}
+.editor .comment,
+.rules .comment {
+  color: #6a9955;
+}
+.editor .sym,
+.rules .sym {
+  color: #4ec9b0;
+}
+.editor .dir,
+.rules .dir {
+  color: #ce9178; /* string orange: warmest Dark Modern color, so thin < | > still show */
+  font-weight: 800;
+}
+.rules.stale {
+  opacity: 0.4;
+}
+
+.error {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  margin: calc(0.5 * var(--g)) 0 0;
+  color: rgb(230, 140, 120);
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5em;
+  flex-wrap: wrap;
+}
+.controls label {
+  opacity: 0.65;
+  font-weight: 600;
+}
+.controls input {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-code-bg);
+  border: none;
+  border-radius: 3px;
+  padding: 0.15em 0.5em;
+  margin-left: 0.5em;
+  width: 12em;
+  outline: none;
+}
+.buttons {
+  display: flex;
+  gap: 1.5em;
+}
+.speed {
+  min-width: 2.5em; /* so the buttons don't shift as the label changes */
+  text-align: right;
+}
+
+.tape {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: pre;
+  overflow: hidden;
+  margin-top: calc(2 * var(--g));
+}
+.status {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  opacity: 0.65;
+}

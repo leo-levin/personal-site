@@ -3,7 +3,9 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "predev": "node scripts/sync-tm.mjs",
     "dev": "astro dev",
+    "prebuild": "node scripts/sync-tm.mjs --strict",
     "build": "astro build",
     "preview": "astro preview"
   },

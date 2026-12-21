@@ -1,0 +1,452 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/tm-lang.css";
+
+// Example programs, from the tm-lang README.
+const examples = {
+  for: {
+    input: "101",
+    src: `TM Incr {
+  FOR $b IN [1, 0] { scan $b : $b > scan }
+  scan _ : _ < carry
+  carry 0 : 1 | +done
+  carry 1 : 0 < carry
+  carry _ : 1 | +done
+}`,
+  },
+  "for any": {
+    input: "hi there",
+    src: `TM Append {
+  scan _ : ! | +done
+  FOR ANY $b { scan $b : $b > scan }
+}`,
+  },
+  palindrome: {
+    input: "racecar",
+    src: `TM Palindrome {
+  FOR ALPHA $b { //creates COPY of following body for each letter
+    pick $b : _ > carry_$b
+    carry_$b ALPHA : > carry_$b // creates a rule for each letter
+    carry_$b _ : < check_$b
+    check_$b $b : _ < back
+    check_$b _ : | +yes
+    check_$b ALPHA : | -no // creates a rule for each letter
+  } // overall creates 5,616 rules
+  pick _ : | +yes
+  back ALPHA : < back // this creates a rule for each letter
+  back _ : > pick
+}`,
+  },
+  variables: {
+    input: "cab",
+    src: `TM Shift {
+  FOR $b IN [a, b, c] {
+    start $b : _ > carry_$b
+    FOR $c IN [a, b, c] { carry_$b $c : $b > carry_$c }
+    carry_$b _ : $b | +done
+  }
+  start _ : _ | +done
+}`,
+  },
+  import: {
+    input: "101",
+    src: `TM Incr {
+  scan [0, 1] : > scan
+  scan _ : < carry
+  carry 0 : 1 | +done
+  carry 1 : 0 < carry
+  carry _ : 1 | +done
+}
+
+TM Twice {
+  start [0, 1] : | first
+  IMPORT Incr AS first { ACCEPT -> second, REJECT -> -no }
+  IMPORT Incr AS second { ACCEPT -> +yes, REJECT -> -no }
+}`,
+  },
+};
+
+// layout of the example buttons: small feature demos, then whole machines
+const groups = [
+  { label: "examples", names: ["for", "variables", "import", "for any"] },
+  { label: "machines", names: ["palindrome"] },
+];
+---
+
+<Base
+  title="TM Lang"
+  description="A playground for tm-lang, a small language for writing Turing machines."
+>
+  <script is:inline src="/tm-lang/tm.js"></script>
+
+  <main class="page-content">
+    <h1>tm lang</h1>
+    <p>
+      <a href="https://github.com/leo-levin/tm-lang#readme">readme</a>
+      <br />
+      <a href="https://github.com/leo-levin/tm-lang">github</a>
+    </p>
+
+    <div class="examples">
+      {groups.map((group) => (
+        <div class="group">
+          <span class="label">{group.label}</span>
+          {group.names.map((name) => (
+            <button type="button" data-example={name}>{name}</button>
+          ))}
+        </div>
+      ))}
+    </div>
+
+    <div class="panes">
+      <div class="editor">
+        <pre id="tm-hl" class="hl" aria-hidden="true"></pre>
+        <textarea id="tm-src" spellcheck="false" autocapitalize="off" autocomplete="off"
+        ></textarea>
+      </div>
+      <div id="tm-rules" class="rules" aria-label="desugared rules"></div>
+    </div>
+    <p id="tm-error" class="error" hidden></p>
+
+    <p class="controls">
+      <label>input <input id="tm-input" spellcheck="false" autocomplete="off" /></label>
+      <span class="buttons">
+        <button type="button" id="tm-reset">reset</button>
+        <button type="button" id="tm-back">back</button>
+        <button type="button" id="tm-step">step</button>
+        <button type="button" id="tm-run">run</button>
+        <button type="button" id="tm-speed" class="speed">1×</button>
+      </span>
+    </p>
+
+    <div id="tm-tape" class="tape" aria-live="polite"></div>
+    <p id="tm-status" class="status"></p>
+  </main>
+</Base>
+
+
+<script define:vars={{ examples }}>
+  const TM = window.TM;
+  const $ = (id) => document.getElementById(id);
+  const srcEl = $("tm-src");
+  const hlEl = $("tm-hl");
+  const rulesEl = $("tm-rules");
+  const errorEl = $("tm-error");
+  const inputEl = $("tm-input");
+  const tapeEl = $("tm-tape");
+  const statusEl = $("tm-status");
+  const btn = {
+    reset: $("tm-reset"),
+    back: $("tm-back"),
+    step: $("tm-step"),
+    run: $("tm-run"),
+    speed: $("tm-speed"),
+  };
+
+  const FUEL = 10000; // steps before "run" gives up with a timeout
+  // speeds the speed button cycles through; delay is ms between steps,
+  // 0 means "max": run straight to the end
+  const SPEEDS = [
+    { label: "0.5×", delay: 160 },
+    { label: "1×", delay: 80 },
+    { label: "2×", delay: 40 },
+    { label: "10×", delay: 8 },
+    { label: "max", delay: 0 },
+  ];
+  let speed = 1;
+
+  let prog = null; // result of TM.load
+  // history of { snap, abs }; abs is the head's position relative to the
+  // first input cell, so the view stays put when the tape grows leftwards
+  let history = [];
+  let view = -2; // absolute position of the leftmost cell shown
+  let timer = null;
+
+  const current = () => history[history.length - 1];
+
+  // ---- loading ----
+
+  function machineName(src) {
+    const names = [...src.replace(/\/\/[^\n]*/g, "").matchAll(/\bTM\s+([^\s{]+)/g)];
+    return names.length ? names[names.length - 1][1] : "?";
+  }
+
+  function load() {
+    stop();
+    const p = TM.load(srcEl.value);
+    if (!p.ok) {
+      errorEl.textContent = p.error;
+      errorEl.hidden = false;
+      rulesEl.classList.add("stale");
+      prog = null;
+      render();
+      return;
+    }
+    errorEl.hidden = true;
+    rulesEl.classList.remove("stale");
+    prog = p;
+    renderRules(machineName(srcEl.value));
+    reset();
+  }
+
+  // ---- syntax highlighting ----
+
+  const KEYWORDS = new Set(["TM", "FOR", "IN", "ANY", "ALPHA", "ALNUM", "IMPORT", "AS", "QUERY", "ACCEPT", "REJECT"]);
+  const DIRS = new Set(["<", "|", ">"]);
+  const TOKEN = /\/\/[^\n]*|\s+|->|[{}\[\],:<>|]|[^\s{}\[\],:<>|]+/g;
+
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const span = (cls, t) => `<span class="${cls}">${esc(t)}</span>`;
+  // a word, with any $variables inside it (carry_$b) colored separately
+  const word = (cls, t) =>
+    t.split(/(\$[^_\s]+)/).map((part, i) =>
+      i % 2 ? span("var", part) : part && (cls ? span(cls, part) : esc(part))
+    ).join("");
+
+  function highlight(text) {
+    const toks = text.match(TOKEN) || [];
+    // indexes of the non-whitespace tokens, for looking at neighbours
+    const sig = toks.map((t, i) => i).filter((i) => !/^\s/.test(toks[i]) && !toks[i].startsWith("//"));
+    const at = (k) => (k >= 0 && k < sig.length ? toks[sig[k]] : "");
+    const cls = toks.map(() => null);
+    toks.forEach((t, i) => t.startsWith("//") && (cls[i] = "comment"));
+
+    let inList = false; // inside FOR's [0, 1]
+    sig.forEach((i, k) => {
+      const t = toks[i];
+      const prev = at(k - 1);
+      if (t === "[") inList = true;
+      if (t === "]") inList = false;
+      if (KEYWORDS.has(t)) cls[i] = "kw";
+      else if (DIRS.has(t)) cls[i] = "dir";
+      else if (t === "->" || /^[{}\[\],:]$/.test(t)) cls[i] = "punct";
+      else if (t[0] === "$") cls[i] = "var";
+      // tape symbols: read (before ':'), write (after ':'), and [0, 1] lists
+      else if (inList || at(k + 1) === ":" || prev === ":") cls[i] = "sym";
+      else if (t[0] === "+") cls[i] = "acc";
+      else if (t[0] === "-") cls[i] = "rej";
+      else if (prev === "TM" || prev === "QUERY") cls[i] = null; // machine name, oracle command
+    });
+
+    return toks.map((t, i) => (!cls[i] ? word(null, t) : span(cls[i], t))).join("");
+  }
+
+  function paint() {
+    // the trailing newline keeps a final empty line from collapsing
+    hlEl.innerHTML = highlight(srcEl.value) + "\n";
+    hlEl.scrollTop = srcEl.scrollTop;
+    hlEl.scrollLeft = srcEl.scrollLeft;
+  }
+
+  function renderRules(name) {
+    rulesEl.replaceChildren();
+    const line = (text, cls) => {
+      const d = document.createElement("div");
+      d.innerHTML = highlight(text);
+      if (cls) d.className = cls;
+      rulesEl.append(d);
+      return d;
+    };
+    line(`TM ${name} {`, "brace");
+    prog.rules.forEach((r) => (line("  " + r).dataset.rule = r));
+    line("}", "brace");
+  }
+
+  // ---- running ----
+
+  function reset() {
+    stop();
+    if (!prog) return;
+    history = [{ snap: TM.start(prog, inputEl.value), abs: 0 }];
+    view = -2;
+    render();
+  }
+
+  function dirOf(rule) {
+    // rules are shown as "state read : write dir next"; QUERY rules don't move
+    if (!rule || rule.includes(" QUERY ")) return 0;
+    const d = rule.split(" ")[4];
+    return d === "<" ? -1 : d === ">" ? 1 : 0;
+  }
+
+  function step() {
+    const { snap, abs } = current();
+    if (snap.status !== "running") return false;
+    const next = TM.step(prog, snap);
+    if (next.steps >= FUEL && next.status === "running") {
+      history.push({ snap: TM.run(prog, next, 0), abs: abs + dirOf(next.rule) });
+    } else {
+      history.push({ snap: next, abs: abs + dirOf(next.rule) });
+    }
+    return current().snap.status === "running";
+  }
+
+  function back() {
+    stop();
+    if (history.length > 1) history.pop();
+    render();
+  }
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    btn.run.textContent = "run";
+  }
+
+  function toggleRun() {
+    if (timer) return stop(), render();
+    start();
+  }
+
+  function start() {
+    const { delay } = SPEEDS[speed];
+    if (delay === 0) {
+      // max: every step still goes into history, so back keeps working
+      while (step());
+      return render();
+    }
+    btn.run.textContent = "pause";
+    timer = setInterval(() => {
+      if (!step()) stop();
+      render();
+    }, delay);
+  }
+
+  function cycleSpeed() {
+    speed = (speed + 1) % SPEEDS.length;
+    btn.speed.textContent = SPEEDS[speed].label;
+    if (timer) {
+      // change speed mid-run without pausing
+      stop();
+      start();
+    }
+  }
+
+  // ---- drawing ----
+
+  function charWidth() {
+    const probe = document.createElement("span");
+    probe.textContent = "0".repeat(100);
+    tapeEl.append(probe);
+    const w = probe.getBoundingClientRect().width / 100;
+    probe.remove();
+    return w || 8;
+  }
+
+  function renderTape() {
+    if (!prog) return (tapeEl.textContent = "");
+    const { snap, abs } = current();
+    const cols = Math.floor(tapeEl.clientWidth / charWidth());
+    const n = Math.max(3, Math.floor((cols - 5) / 4)); // cells that fit
+
+    // scroll the view only when the head reaches its edge
+    if (abs < view + 1) view = abs - 1;
+    if (abs > view + n - 2) view = abs - n + 2;
+
+    const origin = snap.head - abs; // tape index of absolute position 0
+    const cell = (p) => {
+      const c = snap.tape[p + origin];
+      return c === undefined || c === "_" ? " " : c;
+    };
+
+    const headCol = 2 + 4 * (abs - view) + 2;
+    const label = snap.state;
+    const labelCol = Math.max(0, Math.min(headCol - Math.floor(label.length / 2), cols - label.length));
+    const border = "--" + "+---".repeat(n) + "+--";
+    let cells = "  ";
+    for (let i = 0; i < n; i++) cells += "| " + cell(view + i) + " ";
+    cells += "|  ";
+
+    tapeEl.textContent = [
+      " ".repeat(labelCol) + label,
+      " ".repeat(headCol) + "v",
+      border,
+      cells,
+      border,
+    ].join("\n");
+  }
+
+  function render() {
+    const ready = !!prog;
+    const snap = ready ? current().snap : null;
+    const empty = ready && prog.rules.length === 0;
+    const running = ready && !empty && snap.status === "running";
+
+    renderTape();
+
+    for (const d of rulesEl.querySelectorAll(".fired")) d.classList.remove("fired");
+    if (snap && snap.rule) {
+      const d = [...rulesEl.children].find((el) => el.dataset.rule === snap.rule);
+      if (d) {
+        d.classList.add("fired");
+        // keep the fired rule in view without scrolling the page
+        const top = d.offsetTop;
+        if (top < rulesEl.scrollTop || top > rulesEl.scrollTop + rulesEl.clientHeight - d.offsetHeight)
+          rulesEl.scrollTop = top - rulesEl.clientHeight / 2;
+      }
+    }
+
+    btn.reset.disabled = !ready;
+    btn.back.disabled = !ready || history.length <= 1;
+    btn.step.disabled = !running || !!timer;
+    btn.run.disabled = !running && !timer;
+
+    // accept/reject show in the tape's state label (+done, -no), so only
+    // a timeout or an error needs saying here
+    const n = snap ? `${snap.steps} ${snap.steps === 1 ? "step" : "steps"}` : "";
+    if (!snap || empty) statusEl.textContent = "";
+    else if (snap.status === "error") statusEl.textContent = `error: ${snap.error}`;
+    else if (snap.status === "timeout") statusEl.textContent = `${n}, gave up`;
+    else statusEl.textContent = n;
+  }
+
+  // ---- wiring ----
+
+  // fit the editor to its text (up to its max-height) and repaint the colors
+  function autosize() {
+    srcEl.style.height = "auto";
+    srcEl.style.height = srcEl.scrollHeight + "px";
+    paint();
+  }
+
+  function showExample(name) {
+    srcEl.value = examples[name].src;
+    autosize();
+    inputEl.value = examples[name].input;
+    for (const b of document.querySelectorAll("[data-example]"))
+      b.classList.toggle("active", b.dataset.example === name);
+    load();
+  }
+
+  let debounce;
+  srcEl.addEventListener("input", () => {
+    autosize();
+    clearTimeout(debounce);
+    debounce = setTimeout(load, 250);
+    for (const b of document.querySelectorAll("[data-example]")) b.classList.remove("active");
+  });
+  srcEl.addEventListener("scroll", paint);
+  srcEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    srcEl.setRangeText("  ", srcEl.selectionStart, srcEl.selectionEnd, "end");
+    srcEl.dispatchEvent(new Event("input"));
+  });
+  inputEl.addEventListener("input", reset);
+  btn.reset.addEventListener("click", reset);
+  btn.back.addEventListener("click", back);
+  btn.step.addEventListener("click", () => (step(), render()));
+  btn.run.addEventListener("click", toggleRun);
+  btn.speed.addEventListener("click", cycleSpeed);
+  for (const b of document.querySelectorAll("[data-example]"))
+    b.addEventListener("click", () => showExample(b.dataset.example));
+  window.addEventListener("resize", () => prog && renderTape());
+
+  // start on an empty machine, with the cursor inside it
+  const BLANK = "TM M {\n  \n}";
+  srcEl.value = BLANK;
+  autosize();
+  load();
+  srcEl.focus({ preventScroll: true });
+  srcEl.setSelectionRange(BLANK.indexOf("\n  ") + 3, BLANK.indexOf("\n  ") + 3);
+</script>
