@@ -3,7 +3,8 @@
 // States are light blue, with any $variable inside them (carry_$b) a darker
 // blue (svar); a $variable on its own (var) is teal, and symbols are gold.
 (function () {
-  const KEYWORDS = new Set(["TM", "FOR", "IN", "ANY", "ALPHA", "ALNUM", "ALPHABET", "IMPORT", "AS", "QUERY", "ACCEPT", "REJECT"]);
+  const KEYWORDS = new Set(["TM", "FOR", "IN", "ALPHABET", "IMPORT", "AS", "QUERY", "ACCEPT", "REJECT"]);
+  const ALPHABETS = new Set(["ANY", "ALPHA", "ALNUM"]); // built in; colored as symbols
   const DIRS = new Set(["<", "|", ">"]);
   // placeholders like <state> come first so their < > aren't read as directions
   const TOKEN = /\/\/[^\n]*|<[a-z]+>|\s+|->|[{}\[\],:<>|]|[^\s{}\[\],:<>|]+/g;
@@ -27,7 +28,7 @@
     const sig = toks.map((t, i) => i).filter((i) => !/^\s/.test(toks[i]) && cls[i] !== "comment");
     const at = (k) => (k >= 0 && k < sig.length ? toks[sig[k]] : "");
 
-    // names defined with ALPHABET, colored like ANY and ALPHA where they're used
+    // names defined with ALPHABET, colored as symbols where they're used
     const alphabets = new Set(sig.map((_, k) => at(k)).filter((_, k) => at(k - 1) === "ALPHABET"));
 
     let inList = false; // inside a [0, 1] list
@@ -38,12 +39,13 @@
       if (t === "[") inList = true;
       if (t === "]") inList = false;
       if (KEYWORDS.has(t)) cls[i] = "kw";
+      else if (ALPHABETS.has(t)) cls[i] = "sym";
       else if (DIRS.has(t)) cls[i] = "dir";
       else if (t === "->" || /^[{}\[\],:]$/.test(t)) cls[i] = "punct";
       else if (t === "=" && at(k - 2) === "ALPHABET") cls[i] = "punct";
       else if (t[0] === "$") cls[i] = "var";
-      else if (prev === "ALPHABET" || prev === "FOR") cls[i] = "kw";
-      else if (!inList && at(k + 1) === ":" && alphabets.has(t)) cls[i] = "kw";
+      else if (prev === "ALPHABET" || prev === "IN") cls[i] = "sym";
+      else if (!inList && at(k + 1) === ":" && alphabets.has(t)) cls[i] = "sym";
       // tape symbols: read (before ':'), write (after ':'), and [0, 1] lists
       else if (inList || at(k + 1) === ":" || prev === ":") cls[i] = "sym";
       else if (t[0] === "+") cls[i] = "acc";

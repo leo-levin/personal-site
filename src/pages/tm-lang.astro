@@ -18,13 +18,13 @@ const examples = {
     input: "hi there",
     src: `TM Append {
   scan _ : ! | +done
-  FOR ANY $sym { scan $sym : $sym > scan }
+  FOR $sym IN ANY { scan $sym : $sym > scan }
 }`,
   },
   palindrome: {
     input: "racecar",
     src: `TM Palindrome {
-  FOR ALPHA $first { //creates COPY of following body for each letter
+  FOR $first IN ALPHA { //creates COPY of following body for each letter
     pick $first : _ > carry_$first
     carry_$first ALPHA : > carry_$first // creates a rule for each letter
     carry_$first _ : < check_$first
